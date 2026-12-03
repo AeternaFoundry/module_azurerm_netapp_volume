@@ -14,6 +14,7 @@ Required:
 Optional:
     - accept_grow_capacity_pool_for_short_term_clone_split
     - azure_vmware_data_store_enabled
+    - breakthrough_mode_enabled
     - create_from_snapshot_resource_id
     - encryption_key_source
     - kerberos_enabled
@@ -80,12 +81,13 @@ EOT
     smb_access_based_enumeration_enabled                 = optional(bool)
     smb3_protocol_encryption_enabled                     = optional(bool)
     protocols                                            = optional(set(string))
-    kerberos_enabled                                     = optional(bool)
+    encryption_key_source                                = optional(string)
     large_volume_enabled                                 = optional(bool)
     key_vault_private_endpoint_id                        = optional(string)
+    kerberos_enabled                                     = optional(bool)
     throughput_in_mibps                                  = optional(number)
-    encryption_key_source                                = optional(string)
     create_from_snapshot_resource_id                     = optional(string)
+    breakthrough_mode_enabled                            = optional(bool)
     azure_vmware_data_store_enabled                      = optional(bool)
     accept_grow_capacity_pool_for_short_term_clone_split = optional(string)
     network_features                                     = optional(string)
@@ -178,10 +180,10 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volumes : (
-        v.storage_quota_in_gb >= 50 && v.storage_quota_in_gb <= 1048576
+        v.storage_quota_in_gb >= 50 && v.storage_quota_in_gb <= 2457600
       )
     ])
-    error_message = "must be between 50 and 1048576"
+    error_message = "must be between 50 and 2457600"
   }
   validation {
     condition = alltrue([

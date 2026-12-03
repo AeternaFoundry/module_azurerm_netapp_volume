@@ -14,6 +14,10 @@ output "netapp_volumes_azure_vmware_data_store_enabled" {
   description = "Map of azure_vmware_data_store_enabled values across all netapp_volumes, keyed the same as var.netapp_volumes"
   value       = { for k, v in azurerm_netapp_volume.netapp_volumes : k => v.azure_vmware_data_store_enabled if v.azure_vmware_data_store_enabled != null }
 }
+output "netapp_volumes_breakthrough_mode_enabled" {
+  description = "Map of breakthrough_mode_enabled values across all netapp_volumes, keyed the same as var.netapp_volumes"
+  value       = { for k, v in azurerm_netapp_volume.netapp_volumes : k => v.breakthrough_mode_enabled if v.breakthrough_mode_enabled != null }
+}
 output "netapp_volumes_cool_access" {
   description = "Map of cool_access values across all netapp_volumes, keyed the same as var.netapp_volumes"
   value       = { for k, v in azurerm_netapp_volume.netapp_volumes : k => one(v.cool_access) if v.cool_access != null && length(v.cool_access) > 0 }
