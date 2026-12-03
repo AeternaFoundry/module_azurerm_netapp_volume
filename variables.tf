@@ -14,6 +14,7 @@ Required:
 Optional:
     - accept_grow_capacity_pool_for_short_term_clone_split
     - azure_vmware_data_store_enabled
+    - breakthrough_mode_enabled
     - create_from_snapshot_resource_id
     - encryption_key_source
     - kerberos_enabled
@@ -80,12 +81,13 @@ EOT
     smb_access_based_enumeration_enabled                 = optional(bool)
     smb3_protocol_encryption_enabled                     = optional(bool)
     protocols                                            = optional(set(string))
-    kerberos_enabled                                     = optional(bool)
+    encryption_key_source                                = optional(string)
     large_volume_enabled                                 = optional(bool)
     key_vault_private_endpoint_id                        = optional(string)
+    kerberos_enabled                                     = optional(bool)
     throughput_in_mibps                                  = optional(number)
-    encryption_key_source                                = optional(string)
     create_from_snapshot_resource_id                     = optional(string)
+    breakthrough_mode_enabled                            = optional(bool)
     azure_vmware_data_store_enabled                      = optional(bool)
     accept_grow_capacity_pool_for_short_term_clone_split = optional(string)
     network_features                                     = optional(string)
@@ -162,10 +164,74 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volumes : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        can(regex("^[a-zA-Z][-_\\da-zA-Z]{0,63}$", v.name))
+      )
+    ])
+    error_message = "must be between 1 and 64 characters in length and start with letters and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
         v.zone == null || (length(v.zone) > 0)
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        can(regex("^[-_\\da-zA-Z]{3,64}$", v.account_name))
+      )
+    ])
+    error_message = "must be between 3 and 64 characters in length and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        can(regex("^[\\da-zA-Z][-_\\da-zA-Z]{2,63}$", v.pool_name))
+      )
+    ])
+    error_message = "must be between 3 and 64 characters in length and start with letters or numbers and contains only letters, numbers, underscore or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        can(regex("^[a-zA-Z][-\\da-zA-Z]{0,79}$", v.volume_path))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters in length and start with letters and contains only letters, numbers or hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        contains(["Premium", "Standard", "Ultra", "Flexible"], v.service_level)
+      )
+    ])
+    error_message = "must be one of: Premium, Standard, Ultra, Flexible"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.accept_grow_capacity_pool_for_short_term_clone_split == null || (contains(["Accepted", "Declined"], v.accept_grow_capacity_pool_for_short_term_clone_split))
+      )
+    ])
+    error_message = "must be one of: Accepted, Declined"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.network_features == null || (contains(["Basic", "Standard"], v.network_features))
+      )
+    ])
+    error_message = "must be one of: Basic, Standard"
   }
   validation {
     condition = alltrue([
@@ -178,10 +244,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volumes : (
-        v.storage_quota_in_gb >= 50 && v.storage_quota_in_gb <= 1048576
+        v.security_style == null || (contains(["ntfs", "unix"], v.security_style))
       )
     ])
-    error_message = "must be between 50 and 1048576"
+    error_message = "must be one of: ntfs, unix"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.storage_quota_in_gb >= 50 && v.storage_quota_in_gb <= 2457600
+      )
+    ])
+    error_message = "must be between 50 and 2457600"
   }
   validation {
     condition = alltrue([
@@ -198,6 +272,14 @@ EOT
       )
     ])
     error_message = "must be between 1 and 5"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.export_policy_rule == null || alltrue([for item in v.export_policy_rule : (alltrue([for x in item.allowed_clients : can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", x))]))])
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
   }
   validation {
     condition = alltrue([
@@ -234,11 +316,35 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volumes : (
+        v.encryption_key_source == null || (contains(["Microsoft.KeyVault", "Microsoft.NetApp"], v.encryption_key_source))
+      )
+    ])
+    error_message = "must be one of: Microsoft.KeyVault, Microsoft.NetApp"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.cool_access == null || (contains(["Default", "Never", "OnRead"], v.cool_access.retrieval_policy))
+      )
+    ])
+    error_message = "must be one of: Default, Never, OnRead"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.cool_access == null || (contains(["Auto", "SnapshotOnly"], v.cool_access.tiering_policy))
+      )
+    ])
+    error_message = "must be one of: Auto, SnapshotOnly"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
         v.cool_access == null || (v.cool_access.coolness_period_in_days >= 2 && v.cool_access.coolness_period_in_days <= 183)
       )
     ])
     error_message = "must be between 2 and 183"
   }
-  # Note: 32 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 19 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

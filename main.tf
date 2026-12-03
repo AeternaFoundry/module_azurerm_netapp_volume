@@ -18,12 +18,13 @@ resource "azurerm_netapp_volume" "netapp_volumes" {
   smb_access_based_enumeration_enabled                 = each.value.smb_access_based_enumeration_enabled
   smb3_protocol_encryption_enabled                     = each.value.smb3_protocol_encryption_enabled
   protocols                                            = each.value.protocols
-  kerberos_enabled                                     = each.value.kerberos_enabled
+  encryption_key_source                                = each.value.encryption_key_source
   large_volume_enabled                                 = each.value.large_volume_enabled
   key_vault_private_endpoint_id                        = each.value.key_vault_private_endpoint_id
+  kerberos_enabled                                     = each.value.kerberos_enabled
   throughput_in_mibps                                  = each.value.throughput_in_mibps
-  encryption_key_source                                = each.value.encryption_key_source
   create_from_snapshot_resource_id                     = each.value.create_from_snapshot_resource_id
+  breakthrough_mode_enabled                            = each.value.breakthrough_mode_enabled
   azure_vmware_data_store_enabled                      = each.value.azure_vmware_data_store_enabled
   accept_grow_capacity_pool_for_short_term_clone_split = each.value.accept_grow_capacity_pool_for_short_term_clone_split
   network_features                                     = each.value.network_features
