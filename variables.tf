@@ -61,6 +61,11 @@ Optional:
         - rule_index (required)
         - unix_read_only (optional)
         - unix_read_write (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -128,6 +133,12 @@ EOT
       unix_read_only                 = optional(bool)
       unix_read_write                = optional(bool)
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
