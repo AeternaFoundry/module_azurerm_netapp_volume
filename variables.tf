@@ -70,32 +70,32 @@ EOT
 
   type = map(object({
     account_name                                         = string
-    subnet_id                                            = string
-    storage_quota_in_gb                                  = number
-    service_level                                        = string
-    volume_path                                          = string
-    pool_name                                            = string
-    name                                                 = string
     location                                             = string
+    name                                                 = string
+    pool_name                                            = string
     resource_group_name                                  = string
-    security_style                                       = optional(string)
-    tags                                                 = optional(map(string))
-    snapshot_directory_visible                           = optional(bool)
-    smb_non_browsable_enabled                            = optional(bool)
-    smb_continuous_availability_enabled                  = optional(bool)
-    smb_access_based_enumeration_enabled                 = optional(bool)
-    smb3_protocol_encryption_enabled                     = optional(bool)
-    protocols                                            = optional(set(string))
-    encryption_key_source                                = optional(string)
-    large_volume_enabled                                 = optional(bool)
-    key_vault_private_endpoint_id                        = optional(string)
-    kerberos_enabled                                     = optional(bool)
-    throughput_in_mibps                                  = optional(number)
-    create_from_snapshot_resource_id                     = optional(string)
-    breakthrough_mode_enabled                            = optional(bool)
-    azure_vmware_data_store_enabled                      = optional(bool)
+    service_level                                        = string
+    storage_quota_in_gb                                  = number
+    subnet_id                                            = string
+    volume_path                                          = string
     accept_grow_capacity_pool_for_short_term_clone_split = optional(string)
+    azure_vmware_data_store_enabled                      = optional(bool)
+    breakthrough_mode_enabled                            = optional(bool)
+    create_from_snapshot_resource_id                     = optional(string)
+    encryption_key_source                                = optional(string)
+    kerberos_enabled                                     = optional(bool)
+    key_vault_private_endpoint_id                        = optional(string)
+    large_volume_enabled                                 = optional(bool)
     network_features                                     = optional(string)
+    protocols                                            = optional(set(string))
+    security_style                                       = optional(string)
+    smb3_protocol_encryption_enabled                     = optional(bool)
+    smb_access_based_enumeration_enabled                 = optional(bool)
+    smb_continuous_availability_enabled                  = optional(bool)
+    smb_non_browsable_enabled                            = optional(bool)
+    snapshot_directory_visible                           = optional(bool)
+    tags                                                 = optional(map(string))
+    throughput_in_mibps                                  = optional(number)
     zone                                                 = optional(string)
     cool_access = optional(object({
       coolness_period_in_days = number
@@ -191,6 +191,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volumes : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
         v.zone == null || (length(v.zone) > 0)
       )
     ])
@@ -226,7 +234,23 @@ EOT
         contains(["Premium", "Standard", "Ultra", "Flexible"], v.service_level)
       )
     ])
-    error_message = "must be one of: Premium, Standard, Ultra, Flexible"
+    error_message = "must be one of: \"Premium\", \"Standard\", \"Ultra\", \"Flexible\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.subnet_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.create_from_snapshot_resource_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.create_from_snapshot_resource_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -234,7 +258,7 @@ EOT
         v.accept_grow_capacity_pool_for_short_term_clone_split == null || (contains(["Accepted", "Declined"], v.accept_grow_capacity_pool_for_short_term_clone_split))
       )
     ])
-    error_message = "must be one of: Accepted, Declined"
+    error_message = "must be one of: \"Accepted\", \"Declined\""
   }
   validation {
     condition = alltrue([
@@ -242,7 +266,7 @@ EOT
         v.network_features == null || (contains(["Basic", "Standard"], v.network_features))
       )
     ])
-    error_message = "must be one of: Basic, Standard"
+    error_message = "must be one of: \"Basic\", \"Standard\""
   }
   validation {
     condition = alltrue([
@@ -250,7 +274,7 @@ EOT
         v.protocols == null || (alltrue([for x in v.protocols : contains(["NFSv3", "NFSv4.1", "CIFS"], x)]))
       )
     ])
-    error_message = "must be one of: NFSv3, NFSv4.1, CIFS"
+    error_message = "must be one of: \"NFSv3\", \"NFSv4.1\", \"CIFS\""
   }
   validation {
     condition = alltrue([
@@ -258,7 +282,7 @@ EOT
         v.security_style == null || (contains(["ntfs", "unix"], v.security_style))
       )
     ])
-    error_message = "must be one of: ntfs, unix"
+    error_message = "must be one of: \"ntfs\", \"unix\""
   }
   validation {
     condition = alltrue([
@@ -298,7 +322,7 @@ EOT
         v.export_policy_rule == null || alltrue([for item in v.export_policy_rule : (item.protocol == null || (alltrue([for x in item.protocol : contains(["NFSv3", "NFSv4.1", "CIFS"], x)])))])
       )
     ])
-    error_message = "must be one of: NFSv3, NFSv4.1, CIFS"
+    error_message = "must be one of: \"NFSv3\", \"NFSv4.1\", \"CIFS\""
   }
   validation {
     condition = alltrue([
@@ -314,7 +338,23 @@ EOT
         v.data_protection_replication == null || (v.data_protection_replication.endpoint_type == null || (contains(["dst"], v.data_protection_replication.endpoint_type)))
       )
     ])
-    error_message = "must be one of: dst"
+    error_message = "must be one of: \"dst\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.data_protection_replication == null || (length(trimspace(v.data_protection_replication.remote_volume_location)) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.data_protection_replication == null || (can(regex("^(/[^/]+/[^/]+)+$", v.data_protection_replication.remote_volume_resource_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -322,7 +362,31 @@ EOT
         v.data_protection_replication == null || (contains(["10minutes", "daily", "hourly"], v.data_protection_replication.replication_frequency))
       )
     ])
-    error_message = "must be one of: 10minutes, daily, hourly"
+    error_message = "must be one of: \"10minutes\", \"daily\", \"hourly\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.data_protection_snapshot_policy == null || (can(regex("^(/[^/]+/[^/]+)+$", v.data_protection_snapshot_policy.snapshot_policy_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.data_protection_backup_policy == null || (can(regex("^(/[^/]+/[^/]+)+$", v.data_protection_backup_policy.backup_policy_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.data_protection_backup_policy == null || (can(regex("^(/[^/]+/[^/]+)+$", v.data_protection_backup_policy.backup_vault_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -330,7 +394,15 @@ EOT
         v.encryption_key_source == null || (contains(["Microsoft.KeyVault", "Microsoft.NetApp"], v.encryption_key_source))
       )
     ])
-    error_message = "must be one of: Microsoft.KeyVault, Microsoft.NetApp"
+    error_message = "must be one of: \"Microsoft.KeyVault\", \"Microsoft.NetApp\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volumes : (
+        v.key_vault_private_endpoint_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.key_vault_private_endpoint_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -338,7 +410,7 @@ EOT
         v.cool_access == null || (contains(["Default", "Never", "OnRead"], v.cool_access.retrieval_policy))
       )
     ])
-    error_message = "must be one of: Default, Never, OnRead"
+    error_message = "must be one of: \"Default\", \"Never\", \"OnRead\""
   }
   validation {
     condition = alltrue([
@@ -346,7 +418,7 @@ EOT
         v.cool_access == null || (contains(["Auto", "SnapshotOnly"], v.cool_access.tiering_policy))
       )
     ])
-    error_message = "must be one of: Auto, SnapshotOnly"
+    error_message = "must be one of: \"Auto\", \"SnapshotOnly\""
   }
   validation {
     condition = alltrue([
@@ -356,6 +428,6 @@ EOT
     ])
     error_message = "must be between 2 and 183"
   }
-  # Note: 19 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
